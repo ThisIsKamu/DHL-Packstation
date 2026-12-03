@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Check Packstation availability">Packstation prüfen</title>
+<!-- script:browser-theme -->
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#edf0e9, #101719);
+    --surface: light-dark(#f8faf4, #1a2325);
+    --available: light-dark(#d5e7db, #263d32);
+    --well: light-dark(#edf0e9, #121b1d);
+    --ink: light-dark(#162a34, #edf2eb);
+    --muted: light-dark(#4e6067, #aebeb8);
+    --line: light-dark(#a9b5b5, #475b58);
+    --accent: light-dark(#f6cb51, #f6cb51);
+    --action: #192028;
+    --focus: light-dark(#166655, #f6cb51);
+    --control: light-dark(#edf0e9, #242f30);
+    --control-hover: light-dark(#dee6db, #344441);
+    --control-border: light-dark(#748685, #6e8580);
+    --primary-hover: #ffda74;
+    --track: light-dark(#e3e9e1, #2d3b39);
+    --low: light-dark(#166440, #80dfa5);
+    --high: light-dark(#8d4509, #ffbc6a);
+    --very-high: light-dark(#a52234, #ff8279);
+    --ease-out: cubic-bezier(.23, 1, .32, 1);
+  }
+
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font: 1rem/1.5 "Aptos", "Segoe UI", system-ui, sans-serif;
+  }
+  ::selection { color: var(--action); background: var(--accent); }
+  main { width: min(100% - 3rem, 72rem); margin: clamp(.75rem, 3vw, 2rem) auto 4rem; }
+  h1, h2, h3, p { margin: 0; }
+  .app-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; padding: 0 0 .85rem; border-bottom: 1px solid var(--line); }
+  .app-header h1 { font-size: clamp(1.2rem, 3vw, 1.65rem); line-height: 1.15; letter-spacing: -.035em; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .theme-toggle { min-height: 2.75rem; align-items: center; gap: .5rem; font-size: .875rem; }
+  .theme-toggle:not([hidden]) { display: flex; }
+  .theme-toggle::before {
+    content: "";
+    width: .85rem;
+    height: .85rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  }
+  :root[data-theme="dark"] .theme-toggle::before { transform: rotate(180deg); }
+  .theme-toggle, .logout button, .station-actions button, .station-list button, .route-link {
+    background: var(--control);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  :root[data-theme="dark"] .theme-toggle { border-color: var(--focus); }
+
+  .panel {
+    padding: clamp(1rem, 3.5vw, 2rem);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+  }
+  .workspace { display: grid; grid-template-columns: minmax(15rem, 31%) minmax(0, 1fr); align-items: start; gap: clamp(.85rem, 2.5vw, 2rem); margin-top: 1rem; }
+  .workspace > * { min-width: 0; }
+  .search-panel { border-color: var(--control-border); }
+  .search-panel h2 { font-size: 1.15rem; margin-bottom: 1rem; }
+  .fields { display: grid; gap: .85rem; }
+  .field { position: relative; min-width: 0; }
+  label { display: block; margin-bottom: .45rem; font-size: .875rem; font-weight: 650; }
+  .hint { display: block; margin-top: .45rem; color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+  .hint:empty { margin: 0; }
+  input, button { min-height: 3.125rem; font: inherit; border-radius: .65rem; padding: .65rem .9rem; }
+  input {
+    width: 100%;
+    color: var(--ink);
+    background: var(--well);
+    border: 1px solid var(--control-border);
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--ink);
+  }
+  input::placeholder { color: var(--muted); }
+  input:disabled { opacity: 1; background: var(--control); color: var(--muted); border-color: var(--line); }
+  button { border: 1px solid transparent; cursor: pointer; font-weight: 650; }
+  .submit { text-align: left; background: var(--accent); color: var(--action); }
+  .submit:disabled { background: var(--control); color: var(--muted); cursor: not-allowed; }
+  form[aria-busy="true"] .submit { cursor: wait; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  .choices {
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0;
+    top: 5.15rem;
+    display: grid;
+    max-height: 17rem;
+    overflow: auto;
+    padding: .25rem;
+    background: var(--surface);
+    border: 1px solid var(--control-border);
+    border-radius: .75rem;
+    box-shadow: 0 .75rem 2rem #0006;
+    transform-origin: top center;
+  }
+  .choices:empty, .field:not([data-choices-active]) .choices { display: none; }
+  .choices button { background: transparent; color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+  .choices button:is(:hover, :focus-visible) { background: var(--control-hover); outline-offset: -2px; }
+
+  #station-feedback:not(:empty) { margin: .85rem .25rem 0; }
+  .search-panel[aria-busy="true"] + #station-feedback { color: var(--ink); }
+  [data-loading]::before {
+    content: "";
+    display: inline-block;
+    width: .9em;
+    height: .9em;
+    margin-inline-end: .55em;
+    vertical-align: -.06em;
+    border: .13em solid var(--control-border);
+    border-radius: 50%;
+    border-top-color: var(--accent);
+  }
+  .station-panel { margin-top: 1.25rem; }
+  #result h2 { overflow-wrap: anywhere; }
+  #result:empty { display: none; }
+  .station-panel h2 { font-size: 1.4rem; }
+  .station-location { margin-top: .55rem; color: var(--muted); }
+  .station-actions, .station-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .station-actions, .station-list, .comparison-table { margin-top: .9rem; }
+  .station-list { margin-bottom: 0; padding: 0; list-style: none; }
+  .station-list li + li { margin-top: .6rem; }
+  #search-stations button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+  #search-stations button[aria-pressed="true"] { background: var(--available); border-color: var(--control-border); }
+  .route-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    border-radius: .65rem;
+    padding: .25rem .6rem;
+    font-size: .8125rem;
+    font-weight: 650;
+  }
+  .station-route { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; margin-top: .65rem; }
+  .station-route span { color: var(--muted); font-size: .85rem; }
+  .station-map { width: 100%; height: clamp(13rem, 38vw, 19rem); border: 1px solid var(--line); border-radius: .85rem; }
+  .map-loading:empty { display: none; }
+  .station-actions button, .station-list button, .logout button { min-height: 2.75rem; font-size: .875rem; }
+  .station-list li > button:first-child:not(:only-child),
+  .station-actions button:first-child { color: var(--ink); }
+  .station-actions button:disabled, .station-actions button[aria-disabled="true"],
+  .station-list button:disabled { opacity: .68; cursor: default; }
+  .comparison-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .comparison-table :is(th, td) { padding: .75rem; border-bottom: 1px solid var(--line); }
+  .comparison-table thead th { color: var(--muted); font-size: .85rem; }
+  .comparison-table td { font-variant-numeric: tabular-nums; }
+  h2 { font-size: clamp(1.55rem, 4vw, 2.65rem); line-height: 1.12; letter-spacing: -.035em; }
+  h3 { margin-top: 1.65rem; padding-top: 1.2rem; border-top: 1px solid var(--line); font-size: 1.08rem; }
+  #result h3 + p { margin-top: .5rem; color: var(--muted); }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; margin-block: .75rem 0; }
+  dt, dd { padding: .4rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  dd { margin: 0; text-align: right; font-weight: 700; }
+  .compartments { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: .35rem; }
+  .compartment {
+    position: relative;
+    display: grid;
+    align-content: space-between;
+    gap: .4rem;
+    min-width: 0;
+    min-height: 6rem;
+    padding: clamp(.7rem, 2vw, 1.05rem);
+    padding-inline-end: 1.55rem;
+    background: var(--well);
+    border: 1px solid var(--line);
+    border-radius: .2rem;
+  }
+  .compartment:nth-child(n + 3) { min-height: 7rem; }
+  .compartment.available { background: var(--available); }
+  .compartment::after { content: ""; position: absolute; inset: auto .65rem .8rem auto; width: .2rem; height: 1.1rem; background: var(--control-border); }
+  .compartment dt, .compartment dd { padding: 0; border: 0; text-align: left; }
+  .compartment dt { font-size: .875rem; font-weight: 720; }
+  .compartment dd { color: var(--ink); font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .compartment dd.unavailable { color: var(--muted); font-size: .9rem; line-height: 1.4; letter-spacing: normal; }
+  .result-note { margin-top: .75rem; color: var(--muted); font-size: .85rem; }
+
+  .week-scroll { margin-top: .8rem; overflow-x: auto; scrollbar-color: var(--control-border) var(--well); }
+  .week-scale {
+    width: min(100%, 19rem);
+    margin-top: .8rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: .35rem;
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 650;
+  }
+  .week-scale::before {
+    content: "";
+    grid-column: 1 / -1;
+    height: .375rem;
+    border-radius: .25rem;
+    background: linear-gradient(90deg, var(--low), var(--high), var(--very-high));
+  }
+  .week-scale > :nth-child(2) { text-align: center; }
+  .week-scale > :last-child { text-align: right; }
+  .week { min-width: 29rem; margin: 0; padding: 1rem .2rem .35rem; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .65rem; }
+  .week li { display: grid; grid-template-rows: 1.25rem 6.5rem auto; justify-items: center; text-align: center; gap: .45rem; font-size: .8rem; }
+  .week li > :first-child { font-weight: 700; }
+  .week li > :last-child { color: var(--level-ink, var(--muted)); font-weight: 700; }
+  .week li:has(.bar[data-level="high"]) { --level-ink: var(--low); }
+  .week li:has(.bar[data-level="low"]) { --level-ink: var(--high); }
+  .week li:has(.bar[data-level="very-low"]) { --level-ink: var(--very-high); }
+  .track { display: flex; align-items: end; width: 68%; max-width: 3.6rem; height: 100%; border-radius: .4rem; background: var(--track); overflow: hidden; }
+  .bar { display: block; height: 0; width: 100%; border-radius: .35rem; transform-origin: bottom; }
+  .bar[data-level="high"] { --fill: 33.33%; background: var(--low); }
+  .bar[data-level="low"] { --fill: 66.67%; background: var(--high); }
+  .bar[data-level="very-low"] { --fill: 100%; background: var(--very-high); }
+  .bar[data-level] { height: var(--fill, 0%); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .submit:not(:disabled):hover { background: var(--primary-hover); }
+    .theme-toggle:hover, .logout button:hover, .station-list button:not(:disabled):hover,
+    .station-actions button:not(:disabled):not([aria-disabled="true"]):hover,
+    .route-link:hover { background: var(--control-hover); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .choices { animation: choices-in 200ms var(--ease-out); }
+    #search-stations:not([hidden]), .comparison-table { animation: counts-in 260ms var(--ease-out) both; }
+    .station-details .compartments { animation: counts-in 280ms var(--ease-out) both; }
+    .station-details .result-note { animation: report-in 240ms 40ms var(--ease-out) both; }
+    .week.is-entering .bar { animation: bar-in 260ms var(--ease-out) both; animation-delay: var(--day-delay); }
+    [data-loading]::before { animation: loading-spin 900ms linear infinite; }
+    .theme-toggle::before { transition: transform 240ms var(--ease-out); }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+    button { transition: transform 130ms var(--ease-out); }
+    button:not(:disabled):not([aria-disabled="true"]):active { transform: scale(.975); }
+  }
+  @keyframes choices-in { from { opacity: .45; transform: translateY(-.2rem); } }
+  @keyframes counts-in { from { opacity: .5; transform: translateY(.2rem); } }
+  @keyframes report-in { from { opacity: .5; } }
+  @keyframes loading-spin { to { transform: rotate(1turn); } }
+  @keyframes bar-in { from { transform: scaleY(.18); opacity: .6; } }
+  @keyframes bar-in-horizontal { from { transform: scaleX(.18); opacity: .6; } }
+
+  @media (max-width: 47rem) {
+    main { width: min(100% - 2rem, 72rem); }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 33rem) {
+    .week { min-width: 0; grid-template-columns: 1fr; padding-inline: .1rem; gap: .7rem; }
+    .week li {
+      grid-template-columns: 5.4rem minmax(0, 1fr) 3.9rem;
+      grid-template-rows: auto;
+      align-items: center;
+      justify-items: start;
+      text-align: left;
+    }
+    .week li > :last-child { justify-self: end; text-align: right; }
+    .track { align-items: stretch; width: 100%; max-width: none; height: .65rem; }
+    .bar[data-level] { width: var(--fill, 0%); height: 100%; transform-origin: left; }
+  }
+  @media (max-width: 33rem) and (prefers-reduced-motion: no-preference) {
+    .week.is-entering .bar { animation-name: bar-in-horizontal; }
+  }
+</style>
+<main>
+  <header class="app-header">
+    <h1 data-en="Check Packstation availability">Packstation prüfen</h1>
+    <div class="top-actions">
+      <button class="theme-toggle" type="button" hidden data-en="Dark mode">Dunkelmodus</button>
+      <!-- browser-session -->
+    </div>
+  </header>
+  <div class="workspace">
+    <div>
+      <form class="panel search-panel" aria-labelledby="search-heading">
+        <h2 id="search-heading" data-en="Find a station">Station finden</h2>
+        <div class="fields">
+          <div class="field">
+            <label for="postal" data-en="City or postal code">Ort oder Postleitzahl</label>
+            <input id="postal" name="plz" autocomplete="off" maxlength="64" placeholder="Bonn oder 53113" data-en-placeholder="Bonn or 53113" aria-describedby="city" required>
+            <div class="choices" id="postal-choices" role="group" aria-label="Orts- und Postleitzahlvorschläge" data-en-aria-label="City and postal code suggestions"></div>
+            <span class="hint" id="city" role="status"></span>
+          </div>
+          <div class="field">
+            <label for="station-number" data-en="Packstation number">Packstationsnummer</label>
+            <input id="station-number" name="nummer" inputmode="numeric" autocomplete="off" pattern="[0-9]{3}" maxlength="3" placeholder="145" aria-describedby="station-address" required disabled>
+            <div class="choices" id="station-choices" role="group" aria-label="Packstationsvorschläge" data-en-aria-label="Packstation suggestions"></div>
+            <span class="hint" id="station-address" role="status" data-en="Enter the city or postal code first.">Bitte zuerst den Ort oder die Postleitzahl eingeben.</span>
+          </div>
+          <button class="submit" type="submit" disabled data-en="Check availability">Kapazität abfragen</button>
+        </div>
+        <ul class="station-list" id="search-stations" aria-label="Gefundene Packstationen" data-en-aria-label="Packstation search results" hidden></ul>
+      </form>
+      <p class="hint" id="station-feedback" role="status"></p>
+    </div>
+    <section class="panel" id="result" aria-label="Stationsergebnis" data-en-aria-label="Station result"></section>
+  </div>
+  <section class="panel station-panel" id="favorites" aria-labelledby="favorites-heading" hidden>
+    <h2 id="favorites-heading" tabindex="-1" data-en="Favorites">Favoriten</h2>
+    <ul class="station-list" id="favorite-list"></ul>
+    <div class="station-actions"><button id="check-favorites" type="button" data-en="Check favorites">Favoriten prüfen</button></div>
+    <p class="hint" id="favorites-status" role="status"></p>
+    <div class="week-scroll" id="favorites-result" role="region" aria-label="Verfügbarkeit der Favoriten" data-en-aria-label="Favorite station availability"></div>
+  </section>
+  <section class="panel station-panel" id="comparison" aria-labelledby="comparison-heading" hidden>
+    <h2 id="comparison-heading" tabindex="-1" data-en="Compare stations">Stationen vergleichen</h2>
+    <ul class="station-list" id="comparison-list"></ul>
+    <div class="station-actions"><button id="compare-stations" type="button" data-en="Compare availability">Verfügbarkeit vergleichen</button></div>
+    <p class="hint" id="comparison-status" role="status"></p>
+    <div class="week-scroll" id="comparison-result" role="region" aria-label="Vergleich der freien Fächer" data-en-aria-label="Free compartment comparison"></div>
+  </section>
+</main>
+<!-- script:browser -->
+</html>

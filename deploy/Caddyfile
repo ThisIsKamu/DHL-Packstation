@@ -1,0 +1,54 @@
+{
+	admin off
+	# Clients connecting to a literal IP can omit TLS SNI.
+	default_sni {$PACKSTATION_PUBLIC_IP}
+	servers {
+		max_header_size 8KB
+		timeouts {
+			read_header 5s
+			read_body 5s
+			write 40s
+			idle 30s
+		}
+	}
+}
+
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	respond /healthz 200
+}
+
+https://{$PACKSTATION_PUBLIC_IP} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	@shortcut {
+		path /api/packstation
+		method GET
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	redir /packstation /packstation/ 308
+	handle_path /packstation/* {
+		reverse_proxy web:8090 {
+			header_up -Authorization
+			header_up X-Packstation-Client-IP {http.request.remote.host}
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 32s
+			}
+		}
+	}
+	handle @shortcut {
+		reverse_proxy app:8080 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 32s
+			}
+		}
+	}
+	handle {
+		respond 404
+	}
+}

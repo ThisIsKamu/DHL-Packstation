@@ -1,0 +1,107 @@
+services:
+  app:
+    image: &app_image packstation-local:current
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    environment:
+      APP_LANGUAGE: "${APP_LANGUAGE-de}"
+      DHL_API_KEY_FILE: /run/secrets/dhl_api_key
+      SHORTCUT_TOKEN_FILE: /run/secrets/shortcut_token
+      PACKSTATION_PUBLIC_IP: "${PACKSTATION_PUBLIC_IP:?Öffentliche IPv4 setzen}"
+    networks: [api_backend]
+    secrets:
+      - dhl_api_key
+      - shortcut_token
+    healthcheck:
+      test: ["CMD", "node", "dist/health.js", "siri"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    restart: unless-stopped
+    logging: &bounded_logs
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+  web:
+    image: *app_image
+    pull_policy: never
+    command: ["node", "dist/web.js"]
+    environment:
+      APP_LANGUAGE: "${APP_LANGUAGE-de}"
+      DHL_API_KEY_FILE: /run/secrets/dhl_api_key_web
+      PACKSTATION_BIND_HOST: 0.0.0.0
+      PACKSTATION_PUBLIC_IP: "${PACKSTATION_PUBLIC_IP:?Öffentliche IPv4 setzen}"
+      PACKSTATION_WEB_PASSWORD_HASH_FILE: /run/secrets/web_password_hash
+    networks: [web_backend]
+    secrets:
+      - dhl_api_key_web
+      - web_password_hash
+    healthcheck:
+      test: ["CMD", "node", "dist/health.js", "web"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    restart: unless-stopped
+    logging: *bounded_logs
+  proxy:
+    image: packstation-proxy-local:current
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: deploy/Caddy.Dockerfile
+    user: "${PACKSTATION_PROXY_UID:-10001}:${PACKSTATION_PROXY_GID:-10001}"
+    environment:
+      PACKSTATION_PUBLIC_IP: "${PACKSTATION_PUBLIC_IP:?Öffentliche IPv4 setzen}"
+    networks: [api_backend, web_backend]
+    ports:
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - "${PACKSTATION_CADDY_DATA:?Beschreibbares Caddy-Datenverzeichnis setzen}:/data"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /config:size=16m,mode=1777
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 80
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    cpus: 1.0
+    pids_limit: 64
+    restart: unless-stopped
+    logging: *bounded_logs
+secrets:
+  dhl_api_key:
+    file: ./.secrets/dhl_api_key
+  dhl_api_key_web:
+    file: ./.secrets/dhl_api_key_web
+  shortcut_token:
+    file: ./.secrets/shortcut_token
+  web_password_hash:
+    file: ./.secrets/web_password_hash
+networks:
+  api_backend:
+  web_backend:

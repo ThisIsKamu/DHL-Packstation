@@ -1,0 +1,38 @@
+
+.session-progress[role="status"] {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.session-progress:empty { position: absolute; }
+.session-progress:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  width: .9em;
+  height: .9em;
+  margin-inline-end: .5em;
+  vertical-align: -.08em;
+  border: .13em solid currentColor;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+}
+.logout { position: relative; }
+.logout .session-progress:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + .35rem) 0 auto auto;
+  width: max-content;
+  padding: .3rem .55rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+[data-session-action] button[aria-disabled="true"] { cursor: wait; }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+  .session-arrive { animation: session-arrive 220ms var(--ease-out); }
+  .session-progress:not(:empty)::before { animation: session-spin 900ms linear infinite; }
+}
+@keyframes session-arrive { from { opacity: .6; } }
+@keyframes session-spin { to { transform: rotate(1turn); } }

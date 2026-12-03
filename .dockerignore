@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.browser.json
+!src/
+!src/**/*.ts
+!src/**/*.html
+!src/packstation-hero.webp
+!src/packstation-hero-light.webp

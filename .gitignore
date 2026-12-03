@@ -1,0 +1,33 @@
+.env
+.env.*
+!.env.example
+.caddy-data/
+/.secrets/
+/.secrets.*
+*.private.shortcut
+*.signed.shortcut
+/shortcuts/*.shortcut
+!/shortcuts/Wie viele Fächer sind noch frei.shortcut
+!/shortcuts/How many lockers are still free.shortcut
+*.bak
+*.old
+*.orig
+*~
+/.aws/
+/.agents/
+/.codex/
+/.claude/
+/.cursor/
+/.gemini/
+/.impeccable/
+/skill-observations/
+/skill-updates/
+/handoff.md
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/CODEX-REGELN.md
+/.github/copilot-instructions.md
+
+/node_modules/
+/dist/

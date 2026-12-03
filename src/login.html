@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title data-en="Sign in to Packstation">Packstation anmelden</title>
+<!-- script:browser-login-theme -->
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#edf0e9, #101d24);
+  --surface: light-dark(#f8faf4, #182a34);
+  --ink: light-dark(#162a34, #edf2eb);
+  --muted: light-dark(#4c6066, #b9c9c8);
+  --line: light-dark(#b1bfbb, #4a636b);
+  --input-line: light-dark(#647a7f, #819698);
+  --focus: light-dark(#1a5d79, #9cddf5);
+  --error: light-dark(#9a3124, #ffd5cd);
+  --accent: #f6cb51;
+  --on-accent: #192028;
+  --accent-hover: #f9d775;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+::selection { background: var(--accent); color: var(--on-accent); }
+body {
+  min-height: 100svh; margin: 0; padding: clamp(.75rem, 3vw, 3rem);
+  background: var(--paper); color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+main {
+  width: min(100%, 76rem); margin: 0 auto;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.login-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .75rem; padding: .65rem clamp(.85rem, 3vw, 1.5rem); border-bottom: 1px solid var(--line);
+}
+.login-brand { display: flex; align-items: center; gap: .7rem; font-size: .9rem; font-weight: 750; }
+.login-brand::before {
+  content: ""; flex: 0 0 1rem; height: 1rem;
+  background:
+    linear-gradient(var(--surface), var(--surface)) center / 100% 2px no-repeat,
+    linear-gradient(var(--surface), var(--surface)) center / 2px 100% no-repeat,
+    currentColor;
+}
+.login-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: 33rem; }
+.login-copy { grid-area: 1 / 2; align-self: center; padding: clamp(1.1rem, 4vw, 4rem); min-width: 0; }
+.login-image {
+  grid-area: 1 / 1; position: relative; margin: 0;
+  overflow: hidden; border-inline-end: 1px solid var(--line); background: var(--paper);
+}
+.login-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 63% center; }
+.login-night, :root[data-theme="dark"] .login-day { display: none; }
+:root[data-theme="dark"] .login-night { display: block; }
+h1 {
+  margin: 0; font-size: clamp(2rem, 4.2vw, 3.75rem); font-weight: 760;
+  line-height: 1.05; letter-spacing: -.035em; text-wrap: balance;
+}
+.login-intro { margin: .85rem 0 1.5rem; max-width: 32ch; color: var(--muted); }
+form { display: grid; gap: .5rem; }
+label { color: var(--muted); font-size: .9rem; font-weight: 650; }
+input + label { margin-top: .5rem; }
+input, button { width: 100%; min-height: 3.1rem; font: inherit; padding: .7rem .9rem; border-radius: .2rem; }
+input { background: var(--paper); color: var(--ink); border: 1px solid var(--input-line); caret-color: var(--focus); }
+button { cursor: pointer; }
+button[type="submit"] { margin-top: .75rem; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 750; }
+button[type="submit"]:disabled { opacity: .65; cursor: not-allowed; }
+[data-login-lock] { font-variant-numeric: tabular-nums; }
+.theme-toggle {
+  width: auto; min-height: 2.75rem; margin-inline-start: auto; padding: .4rem .75rem;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: .85rem; font-weight: 650;
+}
+.theme-toggle:not([hidden]) { display: block; }
+:root[data-theme="dark"] .theme-toggle { border-color: var(--focus); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: .2rem; }
+[role="alert"] { margin: 0 0 1rem; color: var(--error); }
+[role="status"] { margin: 0 0 1rem; color: var(--muted); }
+@media (max-width: 45rem) {
+  .login-layout { grid-template-columns: 1fr; min-height: 0; }
+  .login-copy { grid-area: 1 / 1; }
+  .login-image { grid-area: 2 / 1; min-height: clamp(10rem, 46vw, 19rem); border-inline-end: 0; border-top: 1px solid var(--line); }
+}
+@media (hover: hover) {
+  button[type="submit"]:not(:disabled):hover { background: var(--accent-hover); }
+  .theme-toggle:hover { background: var(--paper); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-image { animation: login-image-arrive 320ms var(--ease-out) both; }
+  button { transition: transform 120ms var(--ease-out); }
+  button:active { transform: scale(.98); }
+}
+@keyframes login-image-arrive { from { opacity: .55; clip-path: inset(0 3% 0 0); } to { opacity: 1; clip-path: inset(0); } }
+</style>
+<main>
+  <header class="login-header">
+    <span class="login-brand" data-en="Check Packstation">Packstation prüfen</span>
+    <button class="theme-toggle" type="button" hidden data-en="Dark mode">Dunkelmodus</button>
+  </header>
+  <div class="login-layout">
+    <section class="login-copy" aria-labelledby="login-title">
+      <h1 id="login-title" data-en="Sign in to Packstation">Packstation anmelden</h1>
+      <p class="login-intro" data-en="Check which compartments were reported free before you set off.">Sieh vor dem Losgehen, welche Fächer frei gemeldet sind.</p>
+      <!-- login-message -->
+      <form method="post" action="/packstation/login" data-session-action="Anmeldung läuft …" data-en-data-session-action="Signing in …">
+        <label for="username" data-en="Username">Benutzername</label>
+        <input id="username" name="username" autocomplete="username" required>
+        <label for="password" data-en="Password">Passwort</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" data-en="Sign in">Anmelden</button>
+        <p class="session-progress" role="status"></p>
+      </form>
+    </section>
+    <figure class="login-image" aria-hidden="true">
+      <img class="login-day" src="./packstation-hero-light.webp" width="1200" height="800" alt="">
+      <img class="login-night" src="./packstation-hero.webp" width="1200" height="800" alt="">
+    </figure>
+  </div>
+</main>
+<!-- script:browser-login -->
+</html>

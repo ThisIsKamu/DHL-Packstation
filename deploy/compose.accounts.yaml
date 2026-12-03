@@ -1,0 +1,11 @@
+services:
+  web:
+    environment:
+      PACKSTATION_WEB_ACCOUNTS_FILE: /run/packstation-accounts/accounts.json
+    volumes:
+      - type: bind
+        source: ./.secrets/web-accounts
+        target: /run/packstation-accounts
+        read_only: true
+        bind:
+          create_host_path: false
